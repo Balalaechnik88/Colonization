@@ -10,7 +10,7 @@ public class ResourceScanner : MonoBehaviour
 
     private void Awake()
     {
-        _tracker = GetComponent<ResourceTracker>();
+        _tracker = FindObjectOfType<ResourceTracker>();
     }
 
     private void Update()
@@ -26,10 +26,7 @@ public class ResourceScanner : MonoBehaviour
         {
             if (_scanResults[i].TryGetComponent(out Resource resource))
             {
-                if (resource.IsClaimed == false)
-                {
-                    _tracker.RegisterFoundResource(resource);
-                }
+                _tracker.RegisterFoundResource(resource);
             }
         }
     }

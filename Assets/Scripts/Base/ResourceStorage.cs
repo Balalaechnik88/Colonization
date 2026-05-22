@@ -2,20 +2,18 @@ using UnityEngine;
 
 public class ResourceStorage : MonoBehaviour
 {
-    private int _count;
-
-    public int Count => _count;
+    public int Count { get; private set; }
 
     public void RegisterDelivery()
     {
-        _count++;
+        Count++;
     }
 
     public bool TrySpend(int amount)
     {
-        if (_count >= amount)
+        if (Count >= amount)
         {
-            _count -= amount;
+            Count -= amount;
             return true;
         }
 

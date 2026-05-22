@@ -3,9 +3,6 @@ using UnityEngine;
 
 public class BaseCenter : MonoBehaviour
 {
-    [Header("Dependencies")]
-    [SerializeField] private ResourcePool _pool; 
-
     [Header("Prefabs & Setup")]
     [SerializeField] private BaseCenter _basePrefab;
     [SerializeField] private Unit _unitPrefab;
@@ -21,6 +18,7 @@ public class BaseCenter : MonoBehaviour
     [SerializeField] private int _minUnitsToKeep = 1;
 
     private ResourceTracker _tracker;
+    private ResourcePool _pool;
     private ResourceStorage _storage;
 
     private List<Unit> _allUnits = new List<Unit>();
@@ -32,8 +30,9 @@ public class BaseCenter : MonoBehaviour
 
     private void Awake()
     {
-        _tracker = GetComponent<ResourceTracker>();
         _storage = GetComponent<ResourceStorage>();
+        _tracker = FindObjectOfType<ResourceTracker>();
+        _pool = FindObjectOfType<ResourcePool>();
     }
 
     private void Start()
@@ -95,8 +94,6 @@ public class BaseCenter : MonoBehaviour
         {
             if (_tracker.TryAllocateResource(transform.position, out Resource resource))
             {
-                resource.IsClaimed = true;
-
                 Unit unit = _idleQueue.Dequeue();
                 unit.AssignGatherTask(resource, transform);
             }
@@ -140,8 +137,6 @@ public class BaseCenter : MonoBehaviour
     {
         _storage.RegisterDelivery();
         _tracker.RemoveDeliveredResource(deliveredResource);
-
-        deliveredResource.IsClaimed = false;
         _pool.Release(deliveredResource);
 
         _idleQueue.Enqueue(unit);
@@ -151,17 +146,10 @@ public class BaseCenter : MonoBehaviour
     {
         BaseCenter newBase = Instantiate(_basePrefab, position, Quaternion.identity);
 
-        newBase.InitDependencies(_pool);
-
         UnregisterUnit(builder);
         newBase.RegisterUnit(builder);
 
         builder.SetIdle();
-    }
-
-    public void InitDependencies(ResourcePool pool)
-    {
-        _pool = pool;
     }
 
     private void ResetFlag()

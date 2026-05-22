@@ -18,14 +18,6 @@ public class ResourceTracker : MonoBehaviour
     {
         resource = null;
 
-        for (int i = _availableResources.Count - 1; i >= 0; i--)
-        {
-            if (_availableResources[i].IsClaimed)
-            {
-                _availableResources.RemoveAt(i);
-            }
-        }
-
         if (_availableResources.Count == 0)
         {
             return false;
@@ -48,8 +40,10 @@ public class ResourceTracker : MonoBehaviour
         if (closestIndex != -1)
         {
             resource = _availableResources[closestIndex];
+
             _availableResources.RemoveAt(closestIndex);
             _allocatedResources.Add(resource);
+
             return true;
         }
 

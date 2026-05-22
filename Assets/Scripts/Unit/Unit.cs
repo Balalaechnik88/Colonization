@@ -18,7 +18,6 @@ public class Unit : MonoBehaviour
 
     public bool IsIdle { get; private set; } = true;
 
-
     public void AssignGatherTask(Resource resource, Transform baseTransform)
     {
         _targetResource = resource;
