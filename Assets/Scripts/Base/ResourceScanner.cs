@@ -8,15 +8,19 @@ public class ResourceScanner : MonoBehaviour
     private ResourceTracker _tracker;
     private Collider[] _scanResults = new Collider[30];
 
-    private void Awake()
-    {
-        _tracker = FindObjectOfType<ResourceTracker>();
-    }
-
     private void Update()
     {
-        Scan();
+        if (_tracker != null)
+        {
+            Scan();
+        }
     }
+
+    public void Initialize(ResourceTracker tracker)
+    {
+        _tracker = tracker;
+    }
+
 
     private void Scan()
     {

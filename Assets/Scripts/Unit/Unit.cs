@@ -18,26 +18,6 @@ public class Unit : MonoBehaviour
 
     public bool IsIdle { get; private set; } = true;
 
-    public void AssignGatherTask(Resource resource, Transform baseTransform)
-    {
-        _targetResource = resource;
-        _baseTransform = baseTransform;
-
-        IsIdle = false;
-        _isBuildingMode = false;
-        _isCarrying = false;
-        _mover.MoveTo(_targetResource.transform.position);
-    }
-
-    public void AssignBuildTask(Vector3 flagPosition)
-    {
-        _buildPosition = flagPosition;
-
-        IsIdle = false;
-        _isBuildingMode = true;
-        _mover.MoveTo(_buildPosition);
-    }
-
     private void Update()
     {
         if (IsIdle)
@@ -60,6 +40,34 @@ public class Unit : MonoBehaviour
                 HandleReturningToBase();
             }
         }
+    }
+
+    public void AssignGatherTask(Resource resource, Transform baseTransform)
+    {
+        _targetResource = resource;
+        _baseTransform = baseTransform;
+
+        IsIdle = false;
+        _isBuildingMode = false;
+        _isCarrying = false;
+        _mover.MoveTo(_targetResource.transform.position);
+    }
+
+    public void AssignBuildTask(Vector3 flagPosition)
+    {
+        _buildPosition = flagPosition;
+
+        IsIdle = false;
+        _isBuildingMode = true;
+        _mover.MoveTo(_buildPosition);
+    }
+
+    public void SetIdle()
+    {
+        _targetResource = null;
+        _isCarrying = false;
+        _isBuildingMode = false;
+        IsIdle = true;
     }
 
     private void HandleMovingToBuildSite()
@@ -89,13 +97,5 @@ public class Unit : MonoBehaviour
             SetIdle();
             OnResourceDelivered?.Invoke(this, deliveredResource);
         }
-    }
-
-    public void SetIdle()
-    {
-        _targetResource = null;
-        _isCarrying = false;
-        _isBuildingMode = false;
-        IsIdle = true;
     }
 }

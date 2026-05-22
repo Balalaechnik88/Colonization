@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+[RequireComponent(typeof(ResourceStorage))]
+[RequireComponent(typeof(ResourceScanner))]
 public class BaseCenter : MonoBehaviour
 {
     [Header("Prefabs & Setup")]
-    [SerializeField] private BaseCenter _basePrefab;
     [SerializeField] private Unit _unitPrefab;
     [SerializeField] private GameObject _flagObject;
     [SerializeField] private Transform _spawnPoint;
@@ -19,7 +20,9 @@ public class BaseCenter : MonoBehaviour
 
     private ResourceTracker _tracker;
     private ResourcePool _pool;
+    private BaseSpawner _spawner;
     private ResourceStorage _storage;
+    private ResourceScanner _scanner;
 
     private List<Unit> _allUnits = new List<Unit>();
     private Queue<Unit> _idleQueue = new Queue<Unit>();
@@ -31,22 +34,30 @@ public class BaseCenter : MonoBehaviour
     private void Awake()
     {
         _storage = GetComponent<ResourceStorage>();
-        _tracker = FindObjectOfType<ResourceTracker>();
-        _pool = FindObjectOfType<ResourcePool>();
-    }
-
-    private void Start()
-    {
-        foreach (Unit unit in _startingUnits)
-        {
-            RegisterUnit(unit);
-        }
+        _scanner = GetComponent<ResourceScanner>();
     }
 
     private void Update()
     {
+        if (_tracker == null || _pool == null) return;
+
         HandleStrategicTasks();
         HandleGatheringTasks();
+    }
+
+    public void Initialize(ResourceTracker tracker, ResourcePool pool, BaseSpawner spawner)
+    {
+        _tracker = tracker;
+        _pool = pool;
+        _spawner = spawner;
+
+        _scanner.Initialize(_tracker);
+
+        foreach (Unit unit in _startingUnits)
+        {
+            RegisterUnit(unit);
+        }
+        _startingUnits.Clear();
     }
 
     public void SetTargetFlag(Vector3 position)
@@ -62,6 +73,35 @@ public class BaseCenter : MonoBehaviour
         {
             _flagInstance.SetActive(true);
             _flagInstance.transform.position = position;
+        }
+    }
+
+    public void RegisterUnit(Unit unit)
+    {
+        if (!_allUnits.Contains(unit))
+        {
+            _allUnits.Add(unit);
+            _idleQueue.Enqueue(unit);
+
+            unit.OnResourceDelivered += HandleResourceDelivered;
+            unit.OnBaseBuilt += HandleBaseBuilt;
+        }
+    }
+
+    private void SpawnNewUnit()
+    {
+        Unit newUnit = Instantiate(_unitPrefab, _spawnPoint.position, Quaternion.identity);
+        RegisterUnit(newUnit);
+    }
+
+    public void UnregisterUnit(Unit unit)
+    {
+        if (_allUnits.Contains(unit))
+        {
+            _allUnits.Remove(unit);
+
+            unit.OnResourceDelivered -= HandleResourceDelivered;
+            unit.OnBaseBuilt -= HandleBaseBuilt;
         }
     }
 
@@ -103,36 +143,6 @@ public class BaseCenter : MonoBehaviour
             }
         }
     }
-
-    private void SpawnNewUnit()
-    {
-        Unit newUnit = Instantiate(_unitPrefab, _spawnPoint.position, Quaternion.identity);
-        RegisterUnit(newUnit);
-    }
-
-    public void RegisterUnit(Unit unit)
-    {
-        if (_allUnits.Contains(unit) == false)
-        {
-            _allUnits.Add(unit);
-            _idleQueue.Enqueue(unit);
-
-            unit.OnResourceDelivered += HandleResourceDelivered;
-            unit.OnBaseBuilt += HandleBaseBuilt;
-        }
-    }
-
-    public void UnregisterUnit(Unit unit)
-    {
-        if (_allUnits.Contains(unit))
-        {
-            _allUnits.Remove(unit);
-
-            unit.OnResourceDelivered -= HandleResourceDelivered;
-            unit.OnBaseBuilt -= HandleBaseBuilt;
-        }
-    }
-
     private void HandleResourceDelivered(Unit unit, Resource deliveredResource)
     {
         _storage.RegisterDelivery();
@@ -144,12 +154,9 @@ public class BaseCenter : MonoBehaviour
 
     private void HandleBaseBuilt(Unit builder, Vector3 position)
     {
-        BaseCenter newBase = Instantiate(_basePrefab, position, Quaternion.identity);
-
         UnregisterUnit(builder);
-        newBase.RegisterUnit(builder);
 
-        builder.SetIdle();
+        _spawner.Spawn(position, builder);
     }
 
     private void ResetFlag()
